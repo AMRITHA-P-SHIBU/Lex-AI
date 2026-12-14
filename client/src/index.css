@@ -133,21 +133,6 @@ html {
   animation: auroraDriftB 22s ease-in-out infinite;
 }
 
-/* Floating cards with customizable rotation via --card-rot */
-@keyframes floatCard {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) rotate(var(--card-rot, 0deg));
-  }
-  50% {
-    transform: translate3d(0, -12px, 0) rotate(var(--card-rot, 0deg));
-  }
-}
-
-.animate-float-card {
-  animation: floatCard var(--float-dur, 7s) ease-in-out var(--float-delay, 0s) infinite;
-}
-
 /* Gentle vertical float for icons and orbs */
 @keyframes floatGentle {
   0%,
@@ -210,54 +195,8 @@ html {
   }
 }
 
-@keyframes orbitCounterSpin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(-360deg);
-  }
-}
-
 .animate-orbit {
   animation: orbitSpin 38s linear infinite;
-}
-
-.animate-orbit-counter {
-  animation: orbitCounterSpin 38s linear infinite;
-}
-
-/* Live audio waveform bars (GPU transform scaleY) */
-@keyframes waveBar {
-  0%,
-  100% {
-    transform: scaleY(0.35);
-  }
-  50% {
-    transform: scaleY(1);
-  }
-}
-
-.animate-wave {
-  transform-origin: center;
-  animation: waveBar 1.1s ease-in-out infinite;
-}
-
-/* Document OCR scanning gold laser line */
-@keyframes ocrScan {
-  0%,
-  100% {
-    transform: translateY(0);
-    opacity: 0.35;
-  }
-  50% {
-    transform: translateY(62px);
-    opacity: 1;
-  }
-}
-
-.animate-ocr-scan {
-  animation: ocrScan 3.4s ease-in-out infinite;
 }
 
 /* Gold text shimmer sweep */
@@ -360,123 +299,76 @@ html {
   animation: cursorBlink 0.9s step-end infinite;
 }
 
-/* Respect user preference for reduced motion */
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
+/* ===========================
+   Hero Gavel Showcase
+   =========================== */
 
-  .animate-fade-in-up,
-  .animate-aurora-a,
-  .animate-aurora-b,
-  .animate-float-card,
-  .animate-float-gentle,
-  .animate-drift-icon,
-  .animate-dust,
-  .animate-orbit,
-  .animate-orbit-counter,
-  .animate-wave,
-  .animate-ocr-scan,
-  .animate-gold-shimmer,
-  .animate-marquee,
-  .animate-badge-once,
-  .animate-cursor {
-    animation: none !important;
-    opacity: 1 !important;
-  }
-
-  .reveal-hidden {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-
-  .btn-shine::after {
-    display: none;
-  }
-}
-
-
-/* Hover shine sweep for primary gold buttons */
-.btn-shine {
-  position: relative;
-  overflow: hidden;
-}
-
-.btn-shine::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  width: 45%;
-  background: linear-gradient(
-    110deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.45) 50%,
-    transparent 100%
-  );
-  transform: translateX(-160%) skewX(-20deg);
-  transition: transform 0.65s ease;
-  pointer-events: none;
-}
-
-.btn-shine:hover::after {
-  transform: translateX(300%) skewX(-20deg);
-}
-
-/* Infinite horizontal marquee */
-@keyframes marqueeLoop {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-.animate-marquee {
-  display: flex;
-  width: max-content;
-  animation: marqueeLoop 30s linear infinite;
-}
-
-.animate-marquee:hover {
-  animation-play-state: paused;
-}
-
-/* Single pulse on reveal for How It Works step badges */
-@keyframes badgePulseOnce {
-  0% {
-    transform: scale(0.85);
-    box-shadow: 0 0 0 0 rgba(201, 162, 39, 0.7);
-  }
-  60% {
-    transform: scale(1.12);
-    box-shadow: 0 0 0 12px rgba(201, 162, 39, 0);
-  }
-  100% {
-    transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(201, 162, 39, 0);
-  }
-}
-
-.animate-badge-once {
-  animation: badgePulseOnce 0.85s ease-out forwards;
-}
-
-/* Blinking typing cursor */
-@keyframes cursorBlink {
+/* Combined gavel+block gentle float, subtle rock & 5s soft press pulse */
+@keyframes gavelCombined {
   0%,
-  49% {
-    opacity: 1;
+  56% {
+    transform: translate3d(0, -4px, 0) rotate(-1.2deg) scale(1);
   }
-  50%,
+  28% {
+    transform: translate3d(0, -10px, 0) rotate(1.2deg) scale(1);
+  }
+  72% {
+    transform: translate3d(0, -13px, 0) rotate(-1.8deg) scale(1.015);
+  }
+  80% {
+    transform: translate3d(0, 3px, 0) rotate(0.6deg) scale(1.03, 0.96);
+  }
+  88% {
+    transform: translate3d(0, -6px, 0) rotate(-0.8deg) scale(1);
+  }
+  100% {
+    transform: translate3d(0, -4px, 0) rotate(-1.2deg) scale(1);
+  }
+}
+
+.animate-gavel-combined {
+  transform-origin: 50% 85%;
+  animation: gavelCombined 5s cubic-bezier(0.35, 0, 0.25, 1) infinite;
+}
+
+/* Soft gold ring expanding from sound block right at the 80% impact moment */
+@keyframes impactRing {
+  0%,
+  78% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  81% {
+    opacity: 0.85;
+    transform: scale(0.55);
+  }
+  98%,
   100% {
     opacity: 0;
+    transform: scale(1.9);
   }
 }
 
-.animate-cursor {
-  animation: cursorBlink 0.9s step-end infinite;
+.animate-impact-ring {
+  animation: impactRing 5s ease-out infinite;
+}
+
+/* Radial glow behind gavel briefly brightening on impact */
+@keyframes impactGlow {
+  0%,
+  77%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  82% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+}
+
+.animate-impact-glow {
+  animation: impactGlow 5s ease-out infinite;
 }
 
 /* Respect user preference for reduced motion */
@@ -488,20 +380,23 @@ html {
   .animate-fade-in-up,
   .animate-aurora-a,
   .animate-aurora-b,
-  .animate-float-card,
   .animate-float-gentle,
   .animate-drift-icon,
   .animate-dust,
   .animate-orbit,
-  .animate-orbit-counter,
-  .animate-wave,
-  .animate-ocr-scan,
   .animate-gold-shimmer,
   .animate-marquee,
   .animate-badge-once,
-  .animate-cursor {
+  .animate-cursor,
+  .animate-gavel-combined,
+  .animate-impact-ring,
+  .animate-impact-glow {
     animation: none !important;
     opacity: 1 !important;
+  }
+
+  .animate-impact-ring {
+    opacity: 0 !important;
   }
 
   .reveal-hidden {
