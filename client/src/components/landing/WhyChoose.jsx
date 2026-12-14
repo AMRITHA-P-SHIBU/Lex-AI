@@ -35,11 +35,11 @@ const PILLARS = [
 ];
 
 /**
- * Why Choose LexAI highlight grid.
+ * Why Choose LexAI highlight grid with gently floating icons and hover glow.
  */
 export default function WhyChoose() {
   return (
-    <section className="py-20 sm:py-24 bg-navy-950">
+    <section className="relative py-20 sm:py-24 bg-navy-950 overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <Reveal>
           <SectionHeading
@@ -51,18 +51,24 @@ export default function WhyChoose() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {PILLARS.map((item, index) => (
-            <Reveal key={item.title} delay={index * 70}>
+            <Reveal key={item.title} delay={index * 80}>
               <FeatureCard
                 icon={item.icon}
                 badge={item.badge}
                 title={item.title}
                 description={item.description}
+                floatIcon
               />
             </Reveal>
           ))}
         </div>
       </div>
+
+      {/* Soft gold gradient section divider */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-accent/35 to-transparent"
+      />
     </section>
   );
 }
-

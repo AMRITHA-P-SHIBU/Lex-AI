@@ -68,8 +68,13 @@ const FEATURES_LIST = [
  */
 export default function Features() {
   return (
-    <section id="features" className="py-20 sm:py-28 bg-navy-950">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section id="features" className="relative py-20 sm:py-28 bg-navy-950 overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[780px] h-[420px] rounded-full bg-primary/20 blur-[150px]"
+      />
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <Reveal>
           <SectionHeading
             badge="Core Capabilities"
@@ -80,7 +85,7 @@ export default function Features() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {FEATURES_LIST.map((feature, index) => (
-            <Reveal key={feature.title} delay={(index % 4) * 70}>
+            <Reveal key={feature.title} delay={(index % 4) * 75}>
               <FeatureCard
                 icon={feature.icon}
                 title={feature.title}
@@ -90,7 +95,12 @@ export default function Features() {
           ))}
         </div>
       </div>
+
+      {/* Soft gold gradient section divider */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-accent/35 to-transparent"
+      />
     </section>
   );
 }
-

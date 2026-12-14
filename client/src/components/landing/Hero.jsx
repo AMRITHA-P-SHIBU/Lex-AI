@@ -1,85 +1,327 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDownRight, ArrowRight, ShieldCheck, Sparkles } from 'lucide-react';
+import {
+  ArrowDownRight,
+  ArrowRight,
+  BookOpen,
+  FileText,
+  Gavel,
+  Scale,
+  Shield,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
+import HeroShowcase from './HeroShowcase';
+
+const TYPING_PHRASES = [
+  'Transcribe consultations',
+  'Research with citations',
+  'Draft legal documents',
+  'Understand your rights',
+];
+
+// Deterministic floating gold dust particles (CSS animated)
+const GOLD_PARTICLES = [
+  { left: '6%', bottom: '12%', size: 3, dur: '9s', delay: '0s', drift: '14px', opacity: 0.6 },
+  { left: '12%', bottom: '28%', size: 2, dur: '11s', delay: '1.5s', drift: '-12px', opacity: 0.45 },
+  { left: '18%', bottom: '8%', size: 4, dur: '13s', delay: '3s', drift: '18px', opacity: 0.55 },
+  { left: '24%', bottom: '45%', size: 2, dur: '8s', delay: '0.8s', drift: '-16px', opacity: 0.4 },
+  { left: '31%', bottom: '18%', size: 3, dur: '10s', delay: '2.2s', drift: '12px', opacity: 0.6 },
+  { left: '37%', bottom: '62%', size: 2, dur: '12s', delay: '4s', drift: '20px', opacity: 0.35 },
+  { left: '43%', bottom: '14%', size: 3, dur: '9.5s', delay: '1.1s', drift: '-14px', opacity: 0.5 },
+  { left: '49%', bottom: '36%', size: 2, dur: '14s', delay: '2.8s', drift: '16px', opacity: 0.4 },
+  { left: '54%', bottom: '10%', size: 4, dur: '11.5s', delay: '0.4s', drift: '-18px', opacity: 0.55 },
+  { left: '60%', bottom: '52%', size: 2, dur: '8.5s', delay: '3.5s', drift: '10px', opacity: 0.45 },
+  { left: '66%', bottom: '22%', size: 3, dur: '10.5s', delay: '1.8s', drift: '-12px', opacity: 0.6 },
+  { left: '72%', bottom: '68%', size: 2, dur: '12.5s', delay: '0.2s', drift: '14px', opacity: 0.4 },
+  { left: '78%', bottom: '16%', size: 3, dur: '9.2s', delay: '2.5s', drift: '-16px', opacity: 0.55 },
+  { left: '84%', bottom: '40%', size: 2, dur: '13.5s', delay: '1.2s', drift: '18px', opacity: 0.45 },
+  { left: '89%', bottom: '12%', size: 4, dur: '10.2s', delay: '3.9s', drift: '-10px', opacity: 0.5 },
+  { left: '94%', bottom: '34%', size: 2, dur: '8.8s', delay: '0.6s', drift: '12px', opacity: 0.45 },
+  { left: '15%', bottom: '72%', size: 3, dur: '11.2s', delay: '4.5s', drift: '-14px', opacity: 0.4 },
+  { left: '46%', bottom: '76%', size: 2, dur: '9.8s', delay: '2.1s', drift: '16px', opacity: 0.45 },
+  { left: '69%', bottom: '82%', size: 3, dur: '12.8s', delay: '1.4s', drift: '-12px', opacity: 0.4 },
+  { left: '91%', bottom: '66%', size: 2, dur: '10.8s', delay: '3.2s', drift: '14px', opacity: 0.45 },
+];
+
+// Faint drifting legal icons in the background (5%–9% opacity)
+const AMBIENT_ICONS = [
+  { Icon: Scale, top: '14%', left: '5%', size: 54, dur: '16s', delay: '0s' },
+  { Icon: Gavel, top: '68%', left: '8%', size: 48, dur: '18s', delay: '2s' },
+  { Icon: FileText, top: '18%', left: '46%', size: 44, dur: '15s', delay: '1s' },
+  { Icon: Shield, top: '76%', left: '52%', size: 50, dur: '19s', delay: '3s' },
+  { Icon: BookOpen, top: '15%', left: '88%', size: 52, dur: '17s', delay: '1.5s' },
+];
 
 /**
- * Hero section (#home) with headline, tagline, primary CTAs,
- * and a bespoke SVG courthouse + scales-of-justice visual backdrop.
+ * Hero section (#home) with animated aurora background, floating gold dust,
+ * rotating typewriter phrase, count-up stats, and the 3D-layered HeroShowcase.
  */
 export default function Hero() {
+  const [parallax, setParallax] = useState({ x: 0, y: 0 });
+  const [phraseIndex, setPhraseIndex] = useState(0);
+  const [charCount, setCharCount] = useState(TYPING_PHRASES[0].length);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  // Count-up stats state
+  const [langCount, setLangCount] = useState(0);
+  const [privacyCount, setPrivacyCount] = useState(0);
+  const [sourceCount, setSourceCount] = useState(0);
+
+  // Typewriter cycling effect for the rotating sub-headline
+  useEffect(() => {
+    const prefersReduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    if (prefersReduced) return;
+
+    const currentPhrase = TYPING_PHRASES[phraseIndex];
+    let timeout;
+
+    if (!isDeleting && charCount < currentPhrase.length) {
+      timeout = setTimeout(() => setCharCount((c) => c + 1), 45);
+    } else if (!isDeleting && charCount === currentPhrase.length) {
+      timeout = setTimeout(() => setIsDeleting(true), 1700);
+    } else if (isDeleting && charCount > 0) {
+      timeout = setTimeout(() => setCharCount((c) => c - 1), 24);
+    } else {
+      timeout = setTimeout(() => {
+        setIsDeleting(false);
+        setPhraseIndex((prev) => (prev + 1) % TYPING_PHRASES.length);
+      }, 220);
+    }
+
+    return () => clearTimeout(timeout);
+  }, [charCount, isDeleting, phraseIndex]);
+
+  // Smooth count-up animation for hero stats on mount
+  useEffect(() => {
+    const prefersReduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+
+    if (prefersReduced) {
+      const id = requestAnimationFrame(() => {
+        setLangCount(4);
+        setPrivacyCount(100);
+        setSourceCount(100);
+      });
+      return () => cancelAnimationFrame(id);
+    }
+
+    const duration = 1200;
+    const start = performance.now();
+    let frameId;
+
+    const tick = (now) => {
+      const progress = Math.min((now - start) / duration, 1);
+      // Ease-out cubic curve
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setLangCount(Math.round(eased * 4));
+      setPrivacyCount(Math.round(eased * 100));
+      setSourceCount(Math.round(eased * 100));
+      if (progress < 1) {
+        frameId = requestAnimationFrame(tick);
+      }
+    };
+
+    frameId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frameId);
+  }, []);
+
+  const handleMouseMove = (e) => {
+    // Only apply subtle parallax on medium/large screens
+    if (window.innerWidth < 768) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+    const y = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    setParallax({ x, y });
+  };
+
   const scrollToFeatures = () => {
     const el = document.getElementById('features');
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const typedText = TYPING_PHRASES[phraseIndex].slice(0, charCount);
+
   return (
     <section
       id="home"
-      className="relative min-h-screen flex items-center pt-24 pb-16 overflow-hidden bg-gradient-to-b from-navy-950 via-navy-900 to-navy-950"
+      onMouseMove={handleMouseMove}
+      onMouseLeave={() => setParallax({ x: 0, y: 0 })}
+      className="relative min-h-screen flex items-center pt-26 pb-18 overflow-hidden bg-navy-950"
     >
-      {/* Ambient radial gold & navy lighting */}
+      {/* 1. Animated aurora blobs (navy, deep blue, hint of gold) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 w-[780px] h-[520px] rounded-full bg-accent/12 blur-[140px]"
+        className="pointer-events-none absolute -top-36 -left-24 w-[620px] h-[520px] rounded-full bg-primary/55 blur-[140px] animate-aurora-a"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 right-0 w-[520px] h-[420px] rounded-full bg-primary/40 blur-[130px]"
+        className="pointer-events-none absolute top-1/4 right-[-120px] w-[580px] h-[500px] rounded-full bg-sky-700/20 blur-[145px] animate-aurora-b"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-32 left-1/3 w-[520px] h-[380px] rounded-full bg-accent/12 blur-[140px] animate-aurora-a"
       />
 
-      {/* Subtle architectural grid overlay */}
+      {/* 2. Architectural grid with radial edge fade mask */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.04]"
+        className="pointer-events-none absolute inset-0 opacity-[0.06] hero-grid-mask"
         style={{
           backgroundImage:
             'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)',
-          backgroundSize: '64px 64px',
+          backgroundSize: '60px 60px',
         }}
       />
 
+      {/* 3. Floating gold dust particles (CSS only) */}
+      <div aria-hidden="true" className="hidden sm:block pointer-events-none absolute inset-0 overflow-hidden">
+        {GOLD_PARTICLES.map((p, idx) => (
+          <span
+            key={idx}
+            style={{
+              left: p.left,
+              bottom: p.bottom,
+              width: `${p.size}px`,
+              height: `${p.size}px`,
+              '--dust-dur': p.dur,
+              '--dust-delay': p.delay,
+              '--dust-drift': p.drift,
+              '--dust-opacity': p.opacity,
+            }}
+            className="absolute rounded-full bg-accent-light animate-dust shadow-[0_0_8px_rgba(201,162,39,0.75)]"
+          />
+        ))}
+      </div>
+
+      {/* 4. Faint background floating legal icons (5–9% opacity) */}
+      <div aria-hidden="true" className="hidden md:block pointer-events-none absolute inset-0 overflow-hidden">
+        {AMBIENT_ICONS.map(({ Icon, top, left, size, dur, delay }, idx) => (
+          <div
+            key={idx}
+            style={{
+              top,
+              left,
+              '--drift-dur': dur,
+              '--drift-delay': delay,
+            }}
+            className="absolute text-white/[0.07] animate-drift-icon"
+          >
+            <Icon style={{ width: size, height: size }} strokeWidth={1.3} />
+          </div>
+        ))}
+      </div>
+
+      {/* Main foreground content */}
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          {/* Left column: Headline, tagline & CTAs */}
-          <div className="lg:col-span-7 space-y-7 animate-fade-in-up">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent/10 border border-accent/30 text-accent text-xs font-semibold tracking-wider uppercase">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+          {/* Left column: Staggered animated headline, typing line, CTAs, and stats */}
+          <div className="lg:col-span-6 space-y-6">
+            <div
+              style={{ animationDelay: '0ms' }}
+              className="animate-fade-in-up inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent/10 border border-accent/35 text-accent text-xs font-semibold tracking-wider uppercase shadow-[0_0_20px_rgba(201,162,39,0.12)]"
+            >
               <Sparkles className="w-3.5 h-3.5" />
               Built for Lawyers &amp; Citizens
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.1]">
+            <h1
+              style={{ animationDelay: '100ms' }}
+              className="animate-fade-in-up text-4xl sm:text-5xl xl:text-6xl font-extrabold tracking-tight text-white leading-[1.08]"
+            >
               Your AI{' '}
-              <span className="bg-gradient-to-r from-accent-light via-accent to-amber-300 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-accent-light via-amber-200 to-accent bg-clip-text text-transparent animate-gold-shimmer">
                 Legal Assistant
               </span>
             </h1>
 
-            <p className="text-lg sm:text-xl text-slate-300 max-w-2xl leading-relaxed">
+            {/* Typing/rotating capability line */}
+            <div
+              style={{ animationDelay: '180ms' }}
+              className="animate-fade-in-up min-h-[28px] flex items-center text-base sm:text-lg font-medium text-accent-light"
+            >
+              <span>{typedText}</span>
+              <span
+                aria-hidden="true"
+                className="inline-block w-0.5 h-5 ml-1 bg-accent animate-cursor"
+              />
+            </div>
+
+            <p
+              style={{ animationDelay: '260ms' }}
+              className="animate-fade-in-up text-base sm:text-lg text-slate-300 max-w-xl leading-relaxed"
+            >
               Transcribe. Research. Draft. Get Legal Clarity. Together.
             </p>
 
-            {/* Primary CTA Buttons */}
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            {/* Primary CTA Buttons with hover shine sweep & border glow */}
+            <div
+              style={{ animationDelay: '340ms' }}
+              className="animate-fade-in-up flex flex-wrap items-center gap-4 pt-1"
+            >
               <button
                 type="button"
                 onClick={scrollToFeatures}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl text-sm sm:text-base font-semibold text-white border border-white/20 bg-white/5 hover:bg-white/10 hover:border-accent/50 transition-all cursor-pointer"
+                className="group inline-flex items-center gap-2 px-6 py-3.5 rounded-xl text-sm sm:text-base font-semibold text-white border border-white/20 bg-white/5 hover:bg-white/10 hover:border-accent/60 hover:shadow-[0_0_24px_rgba(201,162,39,0.22)] transition-all cursor-pointer"
               >
                 Explore Features
-                <ArrowDownRight className="w-4 h-4 text-accent" />
+                <ArrowDownRight className="w-4 h-4 text-accent transition-transform duration-300 group-hover:translate-x-0.5 group-hover:translate-y-0.5" />
               </button>
 
               <Link
                 to="/register"
-                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl text-sm sm:text-base font-semibold bg-accent text-navy-950 hover:bg-accent-light shadow-[0_0_28px_rgba(201,162,39,0.35)] hover:shadow-[0_0_36px_rgba(201,162,39,0.55)] transition-all"
+                className="btn-shine group inline-flex items-center gap-2 px-7 py-3.5 rounded-xl text-sm sm:text-base font-semibold bg-accent text-navy-950 hover:bg-accent-light shadow-[0_0_28px_rgba(201,162,39,0.38)] hover:shadow-[0_0_40px_rgba(201,162,39,0.62)] transition-all"
               >
                 Get Started
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
               </Link>
             </div>
 
-            {/* Trust highlights */}
-            <div className="pt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:text-sm text-slate-400">
-              <span className="inline-flex items-center gap-2">
+            {/* Count-up stats row */}
+            <div
+              style={{ animationDelay: '430ms' }}
+              className="animate-fade-in-up pt-3 grid grid-cols-3 gap-4 max-w-lg border-t border-white/10"
+            >
+              <div className="pt-3">
+                <p className="text-xl sm:text-2xl font-bold text-white">
+                  {langCount}{' '}
+                  <span className="text-accent text-base font-semibold">Languages</span>
+                </p>
+                <p className="text-[11px] sm:text-xs text-slate-400">
+                  EN, ML, HI &amp; TA
+                </p>
+              </div>
+
+              <div className="pt-3">
+                <p className="text-xl sm:text-2xl font-bold text-white">
+                  {privacyCount}%{' '}
+                  <span className="text-accent text-base font-semibold">Privacy</span>
+                </p>
+                <p className="text-[11px] sm:text-xs text-slate-400">
+                  Audio Privacy
+                </p>
+              </div>
+
+              <div className="pt-3">
+                <p className="text-xl sm:text-2xl font-bold text-white">
+                  {sourceCount}%{' '}
+                  <span className="text-accent text-base font-semibold">Cited</span>
+                </p>
+                <p className="text-[11px] sm:text-xs text-slate-400">
+                  Source-backed Answers
+                </p>
+              </div>
+            </div>
+
+            {/* Trust line */}
+            <div
+              style={{ animationDelay: '520ms' }}
+              className="animate-fade-in-up flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-400"
+            >
+              <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-accent" />
                 Zero audio retention &amp; encrypted transcripts
               </span>
@@ -88,125 +330,21 @@ export default function Hero() {
             </div>
           </div>
 
-          {/* Right column: Bespoke Scales of Justice & Courthouse glass card */}
-          <div className="lg:col-span-5 flex justify-center lg:justify-end">
-            <div className="relative w-full max-w-md glass-card-gold rounded-3xl p-6 sm:p-8 shadow-[0_24px_80px_rgba(0,0,0,0.6)]">
-              {/* Soft inner halo */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-x-10 top-8 h-48 rounded-full bg-accent/15 blur-3xl pointer-events-none"
-              />
-
-              {/* Custom SVG: Courthouse Pediment & Scales of Justice */}
-              <svg
-                viewBox="0 0 360 320"
-                className="relative w-full h-auto drop-shadow-[0_10px_25px_rgba(201,162,39,0.18)]"
-                role="img"
-                aria-label="Scales of Justice and Courthouse illustration"
-              >
-                <defs>
-                  <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#f3d778" />
-                    <stop offset="50%" stopColor="#c9a227" />
-                    <stop offset="100%" stopColor="#8c6b10" />
-                  </linearGradient>
-                  <linearGradient id="pillarGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="#355a8a" stopOpacity="0.55" />
-                    <stop offset="100%" stopColor="#0a1628" stopOpacity="0.2" />
-                  </linearGradient>
-                </defs>
-
-                {/* Subtle courthouse background silhouette */}
-                <g opacity="0.55">
-                  <polygon
-                    points="40,105 180,35 320,105"
-                    fill="none"
-                    stroke="url(#goldGrad)"
-                    strokeWidth="1.5"
-                    strokeOpacity="0.45"
-                  />
-                  <line
-                    x1="34"
-                    y1="112"
-                    x2="326"
-                    y2="112"
-                    stroke="#c9a227"
-                    strokeOpacity="0.3"
-                    strokeWidth="2"
-                  />
-                  {/* Four neoclassical columns */}
-                  <rect x="65" y="118" width="18" height="145" rx="3" fill="url(#pillarGrad)" />
-                  <rect x="115" y="118" width="18" height="145" rx="3" fill="url(#pillarGrad)" />
-                  <rect x="227" y="118" width="18" height="145" rx="3" fill="url(#pillarGrad)" />
-                  <rect x="277" y="118" width="18" height="145" rx="3" fill="url(#pillarGrad)" />
-                  {/* Steps */}
-                  <rect x="38" y="266" width="284" height="8" rx="2" fill="#1e3a5f" fillOpacity="0.55" />
-                  <rect x="24" y="278" width="312" height="10" rx="2" fill="#1e3a5f" fillOpacity="0.4" />
-                </g>
-
-                {/* Central Scales of Justice */}
-                <g>
-                  {/* Base */}
-                  <path
-                    d="M136 270 H224 L214 256 H146 Z"
-                    fill="url(#goldGrad)"
-                  />
-                  <rect x="175" y="92" width="10" height="165" rx="5" fill="url(#goldGrad)" />
-                  <circle cx="180" cy="84" r="10" fill="url(#goldGrad)" />
-
-                  {/* Balance beam */}
-                  <path
-                    d="M84 114 Q180 96 276 114"
-                    fill="none"
-                    stroke="url(#goldGrad)"
-                    strokeWidth="5"
-                    strokeLinecap="round"
-                  />
-                  <circle cx="84" cy="114" r="5" fill="#f3d778" />
-                  <circle cx="276" cy="114" r="5" fill="#f3d778" />
-
-                  {/* Left scale chains & pan */}
-                  <line x1="84" y1="117" x2="54" y2="188" stroke="#e0bd4c" strokeWidth="1.75" opacity="0.85" />
-                  <line x1="84" y1="117" x2="114" y2="188" stroke="#e0bd4c" strokeWidth="1.75" opacity="0.85" />
-                  <path
-                    d="M46 188 Q84 218 122 188 Z"
-                    fill="url(#goldGrad)"
-                    opacity="0.95"
-                  />
-
-                  {/* Right scale chains & pan */}
-                  <line x1="276" y1="117" x2="246" y2="188" stroke="#e0bd4c" strokeWidth="1.75" opacity="0.85" />
-                  <line x1="276" y1="117" x2="306" y2="188" stroke="#e0bd4c" strokeWidth="1.75" opacity="0.85" />
-                  <path
-                    d="M238 188 Q276 218 314 188 Z"
-                    fill="url(#goldGrad)"
-                    opacity="0.95"
-                  />
-                </g>
-
-                {/* Subtle AI circuit nodes */}
-                <g fill="#f3d778" opacity="0.75">
-                  <circle cx="180" cy="54" r="3" />
-                  <circle cx="132" cy="70" r="2.2" />
-                  <circle cx="228" cy="70" r="2.2" />
-                </g>
-              </svg>
-
-              {/* Floating glass status bar inside hero card */}
-              <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-slate-300">
-                <div>
-                  <p className="font-semibold text-white">LexAI Dual Workspace</p>
-                  <p className="text-slate-400">Counsel Tools &amp; Citizen Guidance</p>
-                </div>
-                <span className="px-3 py-1 rounded-full bg-accent/15 text-accent font-medium border border-accent/30">
-                  4 Languages
-                </span>
-              </div>
-            </div>
+          {/* Right column: Floating Glassmorphism UI Showcase */}
+          <div
+            style={{ animationDelay: '220ms' }}
+            className="lg:col-span-6 animate-fade-in-up"
+          >
+            <HeroShowcase parallax={parallax} />
           </div>
         </div>
       </div>
+
+      {/* Soft curved bottom glow transition */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-accent/40 to-transparent"
+      />
     </section>
   );
 }
-

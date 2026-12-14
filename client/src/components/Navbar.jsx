@@ -11,23 +11,51 @@ const NAV_LINKS = [
 ];
 
 /**
- * Sticky navigation bar.
- * Starts transparent at the top of the page and shifts to blurred dark navy on scroll.
+ * Sticky navigation bar with:
+ * - Top gold scroll progress indicator
+ * - Transparent-to-blurred dark navy background transition
+ * - Active section highlighting & animated gold hover underlines
  */
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [activeSection, setActiveSection] = useState('home');
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 24);
+      const scrollY = window.scrollY;
+      setScrolled(scrollY > 24);
+
+      // Compute page scroll progress (0 to 1)
+      const docHeight =
+        document.documentElement.scrollHeight - window.innerHeight;
+      const progress = docHeight > 0 ? Math.min(scrollY / docHeight, 1) : 0;
+      setScrollProgress(progress);
+
+      // Track active landing section while scrolling on '/'
+      if (location.pathname === '/') {
+        const offset = 150;
+        let current = 'home';
+        for (const item of NAV_LINKS) {
+          const el = document.getElementById(item.id);
+          if (el) {
+            const top = el.getBoundingClientRect().top;
+            if (top <= offset) {
+              current = item.id;
+            }
+          }
+        }
+        setActiveSection(current);
+      }
     };
+
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [location.pathname]);
 
   // Smooth scroll on the landing page, or navigate to landing page hash from auth pages
   const handleAnchorClick = (sectionId) => {
@@ -50,6 +78,17 @@ export default function Navbar() {
           : 'bg-transparent border-b border-transparent'
       }`}
     >
+      {/* Thin gold scroll progress bar at the very top */}
+      <div
+        aria-hidden="true"
+        className="absolute top-0 left-0 right-0 h-[2.5px] bg-white/5 overflow-hidden"
+      >
+        <div
+          style={{ transform: `scaleX(${scrollProgress})` }}
+          className="h-full w-full origin-left bg-gradient-to-r from-accent-dark via-accent-light to-accent transition-transform duration-75"
+        />
+      </div>
+
       <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between">
         {/* Brand Logo: "Lex" in white + "AI" in gold */}
         <Link
@@ -66,32 +105,46 @@ export default function Navbar() {
           </span>
         </Link>
 
-        {/* Desktop navigation links */}
+        {/* Desktop navigation links with animated gold underline & active state */}
         <ul className="hidden md:flex items-center gap-8">
-          {NAV_LINKS.map((item) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                onClick={() => handleAnchorClick(item.id)}
-                className="text-sm font-medium text-slate-300 hover:text-accent transition-colors cursor-pointer"
-              >
-                {item.label}
-              </button>
-            </li>
-          ))}
+          {NAV_LINKS.map((item) => {
+            const isActive =
+              location.pathname === '/' && activeSection === item.id;
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => handleAnchorClick(item.id)}
+                  className={`relative py-1 text-sm font-medium transition-colors cursor-pointer group ${
+                    isActive ? 'text-accent' : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {item.label}
+                  <span
+                    aria-hidden="true"
+                    className={`absolute left-0 right-0 -bottom-0.5 h-0.5 rounded-full bg-gradient-to-r from-accent-light to-accent origin-left transition-transform duration-300 ${
+                      isActive
+                        ? 'scale-x-100'
+                        : 'scale-x-0 group-hover:scale-x-100'
+                    }`}
+                  />
+                </button>
+              </li>
+            );
+          })}
         </ul>
 
         {/* Desktop auth action buttons */}
         <div className="hidden md:flex items-center gap-3">
           <Link
             to="/login"
-            className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-100 border border-white/20 hover:border-accent/60 hover:text-accent transition-all"
+            className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-100 border border-white/20 hover:border-accent/60 hover:text-accent hover:shadow-[0_0_16px_rgba(201,162,39,0.2)] transition-all"
           >
             Login
           </Link>
           <Link
             to="/register"
-            className="px-5 py-2 rounded-xl text-sm font-semibold bg-accent text-navy-950 hover:bg-accent-light shadow-[0_0_20px_rgba(201,162,39,0.3)] hover:shadow-[0_0_26px_rgba(201,162,39,0.5)] transition-all"
+            className="btn-shine px-5 py-2 rounded-xl text-sm font-semibold bg-accent text-navy-950 hover:bg-accent-light shadow-[0_0_20px_rgba(201,162,39,0.3)] hover:shadow-[0_0_28px_rgba(201,162,39,0.5)] transition-all"
           >
             Register
           </Link>
@@ -112,17 +165,25 @@ export default function Navbar() {
       {mobileOpen && (
         <div className="md:hidden border-t border-white/10 bg-navy-950/95 backdrop-blur-xl px-4 py-5 space-y-4">
           <ul className="space-y-2">
-            {NAV_LINKS.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  onClick={() => handleAnchorClick(item.id)}
-                  className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-white/5 hover:text-accent transition-colors cursor-pointer"
-                >
-                  {item.label}
-                </button>
-              </li>
-            ))}
+            {NAV_LINKS.map((item) => {
+              const isActive =
+                location.pathname === '/' && activeSection === item.id;
+              return (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    onClick={() => handleAnchorClick(item.id)}
+                    className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-accent/12 text-accent border border-accent/30'
+                        : 'text-slate-200 hover:bg-white/5 hover:text-accent'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
           <div className="pt-3 border-t border-white/10 grid grid-cols-2 gap-3">
             <Link
@@ -145,4 +206,3 @@ export default function Navbar() {
     </header>
   );
 }
-

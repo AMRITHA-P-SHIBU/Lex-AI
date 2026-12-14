@@ -9,6 +9,7 @@ import CTA from '../components/landing/CTA';
 import Features from '../components/landing/Features';
 import Hero from '../components/landing/Hero';
 import HowItWorks from '../components/landing/HowItWorks';
+import TrustMarquee from '../components/landing/TrustMarquee';
 import WhyChoose from '../components/landing/WhyChoose';
 
 /**
@@ -37,6 +38,7 @@ export default function Landing() {
       <Navbar />
       <main>
         <Hero />
+        <TrustMarquee />
         <AudienceCards />
         <Features />
         <HowItWorks />
@@ -49,4 +51,3 @@ export default function Landing() {
     </div>
   );
 }
-

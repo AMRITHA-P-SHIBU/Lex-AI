@@ -1,30 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import useInView from '../hooks/useInView';
 
 /**
- * Lightweight scroll-reveal wrapper using IntersectionObserver.
+ * Lightweight scroll-reveal wrapper using useInView.
  * Animates children into view once when they enter the viewport.
  */
 export default function Reveal({ children, className = '', delay = 0 }) {
-  const ref = useRef(null);
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-          observer.unobserve(element);
-        }
-      },
-      { threshold: 0.12 }
-    );
-
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
+  const [ref, isVisible] = useInView({ threshold: 0.12, triggerOnce: true });
 
   return (
     <div
@@ -36,4 +17,3 @@ export default function Reveal({ children, className = '', delay = 0 }) {
     </div>
   );
 }
-
