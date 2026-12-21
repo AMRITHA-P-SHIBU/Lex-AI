@@ -371,6 +371,54 @@ html {
   animation: impactGlow 5s ease-out infinite;
 }
 
+/* ===========================
+   Dashboard Subtle Ambient & Card Effects
+   =========================== */
+
+/* Subtle hover lift + soft gold glow for dashboard cards */
+.dash-card-hover {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s ease,
+    border-color 0.28s ease;
+}
+
+.dash-card-hover:hover {
+  transform: translate3d(0, -3px, 0);
+  border-color: rgba(201, 162, 39, 0.38);
+  box-shadow: 0 14px 36px rgba(201, 162, 39, 0.13);
+}
+
+/* Slow corner ambient icon float behind dashboard content */
+@keyframes floatSlowIcon {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(8px, -12px, 0) rotate(5deg);
+  }
+}
+
+.animate-float-slow-icon {
+  animation: floatSlowIcon var(--drift-dur, 16s) ease-in-out var(--drift-delay, 0s) infinite;
+}
+
+/* Toast notification entrance */
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-toast-in {
+  animation: toastIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 /* Respect user preference for reduced motion */
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -390,9 +438,15 @@ html {
   .animate-cursor,
   .animate-gavel-combined,
   .animate-impact-ring,
-  .animate-impact-glow {
+  .animate-impact-glow,
+  .animate-float-slow-icon,
+  .animate-toast-in {
     animation: none !important;
     opacity: 1 !important;
+  }
+
+  .dash-card-hover:hover {
+    transform: none;
   }
 
   .animate-impact-ring {

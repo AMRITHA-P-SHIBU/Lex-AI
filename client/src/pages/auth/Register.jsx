@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Briefcase,
-  CheckCircle2,
   Eye,
   EyeOff,
   Info,
@@ -11,6 +10,7 @@ import {
   ShieldCheck,
   User,
 } from 'lucide-react';
+import { useAuth } from '../../context/authContext';
 
 const LANGUAGES = ['English', 'Malayalam', 'Hindi', 'Tamil'];
 
@@ -37,11 +37,12 @@ const INITIAL_FORM = {
  * for Lawyers and Citizens.
  */
 export default function Register() {
+  const navigate = useNavigate();
+  const { registerAccount } = useAuth();
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [submittedUser, setSubmittedUser] = useState(null);
 
   const handleRoleSelect = (role) => {
     setFormData((prev) => ({ ...prev, role }));
@@ -159,7 +160,13 @@ export default function Register() {
     };
 
     console.log('LexAI Register submission:', payload);
-    setSubmittedUser(payload);
+    registerAccount(payload);
+    navigate('/login', {
+      state: {
+        registeredEmail: payload.email,
+        registeredRole: payload.role,
+      },
+    });
   };
 
   return (
@@ -240,48 +247,7 @@ export default function Register() {
       {/* Right form panel */}
       <main className="lg:col-span-7 flex items-center justify-center p-6 sm:p-10 lg:p-14">
         <div className="w-full max-w-xl">
-          {submittedUser ? (
-            <div className="glass-card-gold rounded-3xl p-8 sm:p-10 text-center space-y-5">
-              <div className="w-16 h-16 mx-auto rounded-full bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-emerald-400">
-                <CheckCircle2 className="w-8 h-8" />
-              </div>
-              <h2 className="text-2xl font-bold text-white">
-                Registration Submitted!
-              </h2>
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                Welcome, <span className="text-white font-semibold">{submittedUser.fullName}</span>.
-                Your <span className="text-accent font-semibold capitalize">{submittedUser.role}</span>{' '}
-                account data has been recorded in this demo preview (logged to browser console).
-              </p>
-
-              {submittedUser.role === 'lawyer' && (
-                <div className="rounded-xl bg-accent/10 border border-accent/35 p-4 text-xs sm:text-sm text-amber-100">
-                  Your lawyer credentials ({submittedUser.barEnrollmentNumber}) will be
-                  reviewed and verified by an administrator before full dashboard access is granted.
-                </div>
-              )}
-
-              <div className="pt-2 flex flex-wrap justify-center gap-3">
-                <Link
-                  to="/login"
-                  className="px-6 py-3 rounded-xl text-sm font-semibold bg-accent text-navy-950 hover:bg-accent-light transition-all"
-                >
-                  Go to Login
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSubmittedUser(null);
-                    setFormData(INITIAL_FORM);
-                  }}
-                  className="px-6 py-3 rounded-xl text-sm font-semibold border border-white/20 text-white hover:border-accent/50 transition-all cursor-pointer"
-                >
-                  Register Another Account
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="glass-card rounded-3xl p-6 sm:p-9 shadow-2xl">
+          <div className="glass-card rounded-3xl p-6 sm:p-9 shadow-2xl">
               <div className="mb-7">
                 <h2 className="text-2xl sm:text-3xl font-bold text-white">
                   Create Account
@@ -703,7 +669,6 @@ export default function Register() {
                 </p>
               </form>
             </div>
-          )}
         </div>
       </main>
     </div>
