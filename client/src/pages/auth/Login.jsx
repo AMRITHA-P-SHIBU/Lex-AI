@@ -14,7 +14,7 @@ import { useAuth } from '../../context/authContext';
 
 /**
  * Login page with matching dark navy split layout, Lawyer/Citizen role toggle,
- * mock authentication accepting any valid email + password, and a subtle Admin login link.
+ * mock authentication accepting any valid email or phone number + password, and a subtle Admin login link.
  */
 export default function Login() {
   const location = useLocation();
@@ -29,7 +29,7 @@ export default function Login() {
       ? registeredRole
       : 'citizen'
   );
-  const [email, setEmail] = useState(registeredEmail);
+  const [identifier, setIdentifier] = useState(registeredEmail);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
@@ -37,10 +37,16 @@ export default function Login() {
 
   const validate = () => {
     const nextErrors = {};
-    if (!email.trim()) {
-      nextErrors.email = 'Email address is required.';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      nextErrors.email = 'Please enter a valid email address.';
+    const trimmed = identifier.trim();
+    const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+    const digitsOnly = trimmed.replace(/\D/g, '');
+    const isValidPhone =
+      /^[+\d\s()-]{7,18}$/.test(trimmed) && digitsOnly.length >= 7;
+
+    if (!trimmed) {
+      nextErrors.identifier = 'Email address or phone number is required.';
+    } else if (!isValidEmail && !isValidPhone) {
+      nextErrors.identifier = 'Please enter a valid email address or phone number.';
     }
 
     if (!password) {
@@ -58,7 +64,7 @@ export default function Login() {
       return;
     }
 
-    login({ email: email.trim(), role });
+    login({ identifier: identifier.trim(), role });
     navigate(role === 'lawyer' ? '/lawyer/dashboard' : '/citizen/dashboard', {
       replace: true,
     });
@@ -126,8 +132,22 @@ export default function Login() {
       </aside>
 
       {/* Right login form panel */}
-      <main className="lg:col-span-7 flex items-center justify-center p-6 sm:p-10 lg:p-14">
-        <div className="w-full max-w-md">
+      <main className="lg:col-span-7 relative overflow-hidden flex items-center justify-center p-6 sm:p-10 lg:p-14">
+        {/* Subtle homepage-matched grid & aurora glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-28 -right-24 w-[420px] h-[420px] rounded-full bg-primary/35 blur-[130px]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.045] hero-grid-mask"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)',
+            backgroundSize: '60px 60px',
+          }}
+        />
+        <div className="relative z-10 w-full max-w-md">
           <div className="glass-card rounded-3xl p-7 sm:p-9 shadow-2xl">
             <div className="mb-6">
               <h2 className="text-2xl sm:text-3xl font-bold text-white">Login</h2>
@@ -182,24 +202,28 @@ export default function Login() {
             <form onSubmit={handleSubmit} noValidate className="space-y-5">
               <div>
                 <label
-                  htmlFor="login-email"
+                  htmlFor="login-identifier"
                   className="block text-sm font-medium text-slate-200 mb-1.5"
                 >
-                  Email Address
+                  Email / Phone Number
                 </label>
                 <input
-                  id="login-email"
-                  type="email"
-                  value={email}
+                  id="login-identifier"
+                  type="text"
+                  autoComplete="username"
+                  value={identifier}
                   onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (errors.email) setErrors((prev) => ({ ...prev, email: '' }));
+                    setIdentifier(e.target.value);
+                    if (errors.identifier)
+                      setErrors((prev) => ({ ...prev, identifier: '' }));
                   }}
-                  placeholder="you@example.com"
+                  placeholder="you@example.com or +91 98765 43210"
                   className="w-full px-4 py-3 rounded-xl bg-navy-900/90 border border-white/15 text-white placeholder-slate-500 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent"
                 />
-                {errors.email && (
-                  <p className="mt-1.5 text-xs text-rose-400">{errors.email}</p>
+                {errors.identifier && (
+                  <p className="mt-1.5 text-xs text-rose-400">
+                    {errors.identifier}
+                  </p>
                 )}
               </div>
 
@@ -252,8 +276,8 @@ export default function Login() {
 
               {forgotNotice && (
                 <div className="rounded-xl bg-accent/10 border border-accent/30 p-3 text-xs text-amber-100">
-                  Demo mode: enter any valid email and password to sign in with the
-                  selected role.
+                  Demo mode: enter any valid email or phone number and password to
+                  sign in with the selected role.
                 </div>
               )}
 

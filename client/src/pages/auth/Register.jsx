@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/authContext';
 
-const LANGUAGES = ['English', 'Malayalam', 'Hindi', 'Tamil'];
+const LANGUAGES = ['English', 'Malayalam'];
 
 const INITIAL_FORM = {
   role: 'citizen', // Default selectable role ('lawyer' | 'citizen'); admin is never selectable
@@ -231,7 +231,7 @@ export default function Register() {
                 <h3 className="text-sm font-semibold text-white">For Citizens</h3>
                 <p className="text-xs text-slate-300 mt-0.5">
                   Plain-language explanations, guided complaint drafting, and support
-                  in 4 languages.
+                  in 2 languages.
                 </p>
               </div>
             </div>
@@ -245,8 +245,22 @@ export default function Register() {
       </aside>
 
       {/* Right form panel */}
-      <main className="lg:col-span-7 flex items-center justify-center p-6 sm:p-10 lg:p-14">
-        <div className="w-full max-w-xl">
+      <main className="lg:col-span-7 relative overflow-hidden flex items-center justify-center p-6 sm:p-10 lg:p-14">
+        {/* Subtle homepage-matched grid & aurora glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-28 -right-24 w-[420px] h-[420px] rounded-full bg-primary/35 blur-[130px]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.045] hero-grid-mask"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)',
+            backgroundSize: '60px 60px',
+          }}
+        />
+        <div className="relative z-10 w-full max-w-xl">
           <div className="glass-card rounded-3xl p-6 sm:p-9 shadow-2xl">
               <div className="mb-7">
                 <h2 className="text-2xl sm:text-3xl font-bold text-white">
@@ -388,7 +402,7 @@ export default function Register() {
                       htmlFor="reg-phone"
                       className="block text-sm font-medium text-slate-200 mb-1.5"
                     >
-                      Phone <span className="text-accent">*</span>
+                      Phone Number <span className="text-accent">*</span>
                     </label>
                     <input
                       id="reg-phone"
@@ -653,7 +667,7 @@ export default function Register() {
                 {/* Submit button */}
                 <button
                   type="submit"
-                  className="w-full py-3.5 rounded-xl text-sm sm:text-base font-semibold bg-accent text-navy-950 hover:bg-accent-light shadow-[0_0_24px_rgba(201,162,39,0.3)] hover:shadow-[0_0_32px_rgba(201,162,39,0.5)] transition-all cursor-pointer"
+                  className="btn-shine w-full py-3.5 rounded-xl text-sm sm:text-base font-semibold bg-accent text-navy-950 hover:bg-accent-light shadow-[0_0_24px_rgba(201,162,39,0.3)] hover:shadow-[0_0_32px_rgba(201,162,39,0.5)] transition-all cursor-pointer"
                 >
                   Create {formData.role === 'lawyer' ? 'Lawyer' : 'Citizen'} Account
                 </button>

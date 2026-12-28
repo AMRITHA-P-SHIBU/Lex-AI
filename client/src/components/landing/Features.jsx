@@ -59,7 +59,7 @@ const FEATURES_LIST = [
     icon: Languages,
     title: 'Multilingual Support',
     description:
-      'Work seamlessly across English, Malayalam, Hindi, and Tamil for both regional consultations and citizen queries.',
+      'Work seamlessly across English and Malayalam for both regional consultations and citizen queries.',
   },
 ];
 

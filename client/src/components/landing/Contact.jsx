@@ -90,7 +90,7 @@ export default function Contact() {
                   <div>
                     <p className="font-medium text-white">Jurisdiction Coverage</p>
                     <p className="text-slate-400">
-                      Supporting English, Malayalam, Hindi &amp; Tamil workflows
+                      Supporting English &amp; Malayalam workflows
                     </p>
                   </div>
                 </div>

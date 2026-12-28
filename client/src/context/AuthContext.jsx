@@ -4,6 +4,7 @@ import { AuthContext } from './authContext';
 const AUTH_STORAGE_KEY = 'lexai_auth_v1';
 const LANG_STORAGE_KEY = 'lexai_language_v1';
 const REGISTERED_LAWYER_KEY = 'lexai_registered_lawyer_v1';
+const SUPPORTED_LANGUAGES = ['English', 'Malayalam'];
 
 const DEFAULT_NAMES = {
   lawyer: 'Adv. Arjun Menon',
@@ -27,7 +28,8 @@ export function AuthProvider({ children }) {
 
   const [language, setLanguageState] = useState(() => {
     try {
-      return localStorage.getItem(LANG_STORAGE_KEY) || 'English';
+      const saved = localStorage.getItem(LANG_STORAGE_KEY);
+      return SUPPORTED_LANGUAGES.includes(saved) ? saved : 'English';
     } catch {
       return 'English';
     }
@@ -47,20 +49,27 @@ export function AuthProvider({ children }) {
   }, [user]);
 
   const setLanguage = (nextLang) => {
-    setLanguageState(nextLang);
+    const validLang = SUPPORTED_LANGUAGES.includes(nextLang) ? nextLang : 'English';
+    setLanguageState(validLang);
     try {
-      localStorage.setItem(LANG_STORAGE_KEY, nextLang);
+      localStorage.setItem(LANG_STORAGE_KEY, validLang);
     } catch {
       // Ignore storage errors
     }
   };
 
   /**
-   * Mock login accepting any valid email/password for lawyer, citizen, or admin.
+   * Mock login accepting any valid email or phone number + password for lawyer, citizen, or admin.
    * Restores pending verification flag if this lawyer recently registered.
    */
-  const login = ({ email, role, name, verified }) => {
+  const login = ({ email, phone, identifier, role, name, verified }) => {
     const normalizedRole = role || 'citizen';
+    const rawIdentifier = (identifier || email || phone || '').trim();
+    const isEmail = rawIdentifier.includes('@');
+    const resolvedEmail = isEmail ? rawIdentifier : email || '';
+    const resolvedPhone = !isEmail ? rawIdentifier : phone || '';
+    const normalizedPhoneDigits = resolvedPhone.replace(/\D/g, '');
+
     let resolvedName = name || DEFAULT_NAMES[normalizedRole] || 'LexAI User';
     let isVerified =
       typeof verified === 'boolean' ? verified : normalizedRole !== 'lawyer';
@@ -71,7 +80,16 @@ export function AuthProvider({ children }) {
         const regRaw = localStorage.getItem(REGISTERED_LAWYER_KEY);
         if (regRaw) {
           const reg = JSON.parse(regRaw);
-          if (!email || reg.email?.toLowerCase() === email.toLowerCase()) {
+          const regPhoneDigits = (reg.phone || '').replace(/\D/g, '');
+          const matchesEmail =
+            resolvedEmail &&
+            reg.email?.toLowerCase() === resolvedEmail.toLowerCase();
+          const matchesPhone =
+            normalizedPhoneDigits &&
+            regPhoneDigits &&
+            regPhoneDigits === normalizedPhoneDigits;
+
+          if (!rawIdentifier || matchesEmail || matchesPhone) {
             resolvedName = reg.fullName || resolvedName;
             isVerified = Boolean(reg.verified);
           }
@@ -84,7 +102,8 @@ export function AuthProvider({ children }) {
     const nextUser = {
       id: `usr_${Date.now()}`,
       name: resolvedName,
-      email: email || `${normalizedRole}@lexai.demo`,
+      email: resolvedEmail || (resolvedPhone ? '' : `${normalizedRole}@lexai.demo`),
+      ...(resolvedPhone ? { phone: resolvedPhone } : {}),
       role: normalizedRole,
       verified: isVerified,
     };
@@ -109,6 +128,7 @@ export function AuthProvider({ children }) {
           JSON.stringify({
             fullName: payload.fullName,
             email: payload.email,
+            phone: payload.phone,
             barEnrollmentNumber: payload.barEnrollmentNumber,
             verified: false,
           })

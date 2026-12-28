@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/authContext';
 
-const LANGUAGES = ['English', 'Malayalam', 'Hindi', 'Tamil'];
+const LANGUAGES = ['English', 'Malayalam'];
 
 const MOCK_NOTIFICATIONS = [
   {

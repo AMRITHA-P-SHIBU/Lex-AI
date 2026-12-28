@@ -27,10 +27,10 @@ const PILLARS = [
   },
   {
     icon: Globe,
-    badge: '4 Regional Languages',
+    badge: '2 Languages',
     title: 'Multilingual',
     description:
-      'Supports English, Malayalam, Hindi, and Tamil so language is never a barrier to understanding justice.',
+      'Supports English and Malayalam so language is never a barrier to understanding justice.',
   },
 ];
 

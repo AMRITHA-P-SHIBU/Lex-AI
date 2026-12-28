@@ -102,7 +102,7 @@ export default function Hero() {
 
     if (prefersReduced) {
       const id = requestAnimationFrame(() => {
-        setLangCount(4);
+        setLangCount(2);
         setPrivacyCount(100);
         setSourceCount(100);
       });
@@ -117,7 +117,7 @@ export default function Hero() {
       const progress = Math.min((now - start) / duration, 1);
       // Ease-out cubic curve
       const eased = 1 - Math.pow(1 - progress, 3);
-      setLangCount(Math.round(eased * 4));
+      setLangCount(Math.round(eased * 2));
       setPrivacyCount(Math.round(eased * 100));
       setSourceCount(Math.round(eased * 100));
       if (progress < 1) {
@@ -291,7 +291,7 @@ export default function Hero() {
                   <span className="text-accent text-base font-semibold">Languages</span>
                 </p>
                 <p className="text-[11px] sm:text-xs text-slate-400">
-                  EN, ML, HI &amp; TA
+                  English &amp; Malayalam
                 </p>
               </div>
 
