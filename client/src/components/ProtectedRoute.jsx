@@ -13,7 +13,18 @@ const DASHBOARD_HOME = {
  * - Authenticated users with a different role redirect to their own dashboard
  */
 export default function ProtectedRoute({ allowedRoles, children }) {
-  const { isAuthenticated, role } = useAuth();
+  const { isAuthenticated, role, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-navy-950 text-slate-200 flex items-center justify-center">
+        <div className="flex items-center gap-3 text-sm text-slate-300">
+          <span className="w-4 h-4 rounded-full border-2 border-accent border-t-transparent animate-spin" />
+          Loading your workspace...
+        </div>
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;

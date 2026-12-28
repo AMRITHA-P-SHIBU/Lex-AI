@@ -13,8 +13,8 @@ import {
 import { useAuth } from '../../context/authContext';
 
 /**
- * Login page with matching dark navy split layout, Lawyer/Citizen role toggle,
- * mock authentication accepting any valid email or phone number + password, and a subtle Admin login link.
+ * Login page with matching dark navy split layout, Lawyer/Citizen/Admin portal
+ * selection, and real Supabase authentication accepting email or phone + password.
  */
 export default function Login() {
   const location = useLocation();
@@ -23,6 +23,9 @@ export default function Login() {
 
   const registeredEmail = location.state?.registeredEmail || '';
   const registeredRole = location.state?.registeredRole || '';
+  const needsEmailConfirmation = Boolean(
+    location.state?.needsEmailConfirmation
+  );
 
   const [role, setRole] = useState(
     registeredRole === 'lawyer' || registeredRole === 'citizen'
@@ -33,6 +36,8 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [forgotNotice, setForgotNotice] = useState(false);
 
   const validate = () => {
@@ -56,28 +61,35 @@ export default function Login() {
     return nextErrors;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError('');
     const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       return;
     }
 
-    login({ identifier: identifier.trim(), role });
-    navigate(role === 'lawyer' ? '/lawyer/dashboard' : '/citizen/dashboard', {
-      replace: true,
+    setIsSubmitting(true);
+    const result = await login({
+      identifier: identifier.trim(),
+      password,
+      expectedRole: role === 'admin' ? 'admin' : undefined,
     });
-  };
+    setIsSubmitting(false);
 
-  const handleAdminLogin = () => {
-    login({
-      email: 'admin@lexai.demo',
-      role: 'admin',
-      name: 'System Administrator',
-      verified: true,
-    });
-    navigate('/admin/dashboard', { replace: true });
+    if (result?.error) {
+      setSubmitError(result.error);
+      return;
+    }
+
+    const dashboardByRole = {
+      admin: '/admin/dashboard',
+      lawyer: '/lawyer/dashboard',
+      citizen: '/citizen/dashboard',
+    };
+
+    navigate(dashboardByRole[result.role] || '/', { replace: true });
   };
 
   return (
@@ -160,44 +172,55 @@ export default function Login() {
               <div className="mb-5 rounded-xl bg-emerald-500/12 border border-emerald-400/35 p-3.5 flex items-start gap-2.5 text-xs text-emerald-200">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                 <span>
-                  Account created for <strong>{registeredEmail}</strong>. Sign in
-                  below to open your dashboard.
+                  Account created for <strong>{registeredEmail}</strong>.{' '}
+                  {needsEmailConfirmation
+                    ? 'Please check your inbox to confirm your email address, then sign in below.'
+                    : 'Sign in below to open your dashboard.'}
                 </span>
               </div>
             )}
 
-            {/* Role toggle: Lawyer / Citizen */}
-            <div className="mb-6">
-              <span className="block text-xs font-medium text-slate-400 mb-2">
-                Sign in as
-              </span>
-              <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-navy-900/90 border border-white/10">
-                <button
-                  type="button"
-                  onClick={() => setRole('lawyer')}
-                  className={`flex items-center justify-center gap-2 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                    role === 'lawyer'
-                      ? 'bg-accent text-navy-950 shadow'
-                      : 'text-slate-300 hover:text-white'
-                  }`}
-                >
-                  <Briefcase className="w-4 h-4" />
-                  Lawyer
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRole('citizen')}
-                  className={`flex items-center justify-center gap-2 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                    role === 'citizen'
-                      ? 'bg-accent text-navy-950 shadow'
-                      : 'text-slate-300 hover:text-white'
-                  }`}
-                >
-                  <User className="w-4 h-4" />
-                  Citizen
-                </button>
+            {role === 'admin' && (
+              <div className="mb-5 rounded-xl bg-accent/10 border border-accent/35 p-3 text-xs text-amber-100">
+                Administrator portal: sign in with your assigned admin email and
+                password.
               </div>
-            </div>
+            )}
+
+            {/* Role toggle: Lawyer / Citizen (hidden in Admin portal mode) */}
+            {role !== 'admin' && (
+              <div className="mb-6">
+                <span className="block text-xs font-medium text-slate-400 mb-2">
+                  Sign in as
+                </span>
+                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-navy-900/90 border border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => setRole('lawyer')}
+                    className={`flex items-center justify-center gap-2 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                      role === 'lawyer'
+                        ? 'bg-accent text-navy-950 shadow'
+                        : 'text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    <Briefcase className="w-4 h-4" />
+                    Lawyer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRole('citizen')}
+                    className={`flex items-center justify-center gap-2 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                      role === 'citizen'
+                        ? 'bg-accent text-navy-950 shadow'
+                        : 'text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    <User className="w-4 h-4" />
+                    Citizen
+                  </button>
+                </div>
+              </div>
+            )}
 
             <form onSubmit={handleSubmit} noValidate className="space-y-5">
               <div>
@@ -276,16 +299,23 @@ export default function Login() {
 
               {forgotNotice && (
                 <div className="rounded-xl bg-accent/10 border border-accent/30 p-3 text-xs text-amber-100">
-                  Demo mode: enter any valid email or phone number and password to
-                  sign in with the selected role.
+                  Contact your administrator or use Supabase password recovery to
+                  reset your account password.
+                </div>
+              )}
+
+              {submitError && (
+                <div className="rounded-xl bg-rose-500/12 border border-rose-400/35 p-3.5 text-xs sm:text-sm text-rose-200">
+                  {submitError}
                 </div>
               )}
 
               <button
                 type="submit"
-                className="btn-shine w-full py-3.5 rounded-xl text-sm sm:text-base font-semibold bg-accent text-navy-950 hover:bg-accent-light shadow-[0_0_24px_rgba(201,162,39,0.3)] hover:shadow-[0_0_32px_rgba(201,162,39,0.5)] transition-all cursor-pointer"
+                disabled={isSubmitting}
+                className="btn-shine w-full py-3.5 rounded-xl text-sm sm:text-base font-semibold bg-accent text-navy-950 hover:bg-accent-light disabled:opacity-60 disabled:cursor-not-allowed shadow-[0_0_24px_rgba(201,162,39,0.3)] hover:shadow-[0_0_32px_rgba(201,162,39,0.5)] transition-all cursor-pointer"
               >
-                Login
+                {isSubmitting ? 'Signing in...' : 'Login'}
               </button>
 
               <p className="text-center text-sm text-slate-400">
@@ -298,14 +328,17 @@ export default function Login() {
                 </Link>
               </p>
 
-              {/* Subtle Admin demo login link */}
+              {/* Subtle Admin portal mode toggle (requires real admin credentials) */}
               <div className="pt-3 border-t border-white/10 text-center">
                 <button
                   type="button"
-                  onClick={handleAdminLogin}
+                  onClick={() => {
+                    setSubmitError('');
+                    setRole((prev) => (prev === 'admin' ? 'citizen' : 'admin'));
+                  }}
                   className="text-[11px] text-slate-500 hover:text-accent transition-colors cursor-pointer"
                 >
-                  Admin login
+                  {role === 'admin' ? 'Back to Lawyer / Citizen login' : 'Admin login'}
                 </button>
               </div>
             </form>

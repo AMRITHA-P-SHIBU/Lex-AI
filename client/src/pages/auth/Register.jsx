@@ -43,6 +43,8 @@ export default function Register() {
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleRoleSelect = (role) => {
     setFormData((prev) => ({ ...prev, role }));
@@ -132,8 +134,9 @@ export default function Register() {
     return nextErrors;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError('');
     const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
@@ -146,6 +149,7 @@ export default function Register() {
       fullName: formData.fullName.trim(),
       email: formData.email.trim(),
       phone: formData.phone.trim(),
+      password: formData.password,
       preferredLanguage: formData.preferredLanguage,
       ...(formData.role === 'lawyer'
         ? {
@@ -159,14 +163,30 @@ export default function Register() {
           }),
     };
 
-    console.log('LexAI Register submission:', payload);
-    registerAccount(payload);
-    navigate('/login', {
-      state: {
-        registeredEmail: payload.email,
-        registeredRole: payload.role,
-      },
-    });
+    setIsSubmitting(true);
+    const result = await registerAccount(payload);
+    setIsSubmitting(false);
+
+    if (result?.error) {
+      setSubmitError(result.error);
+      return;
+    }
+
+    if (result?.needsEmailConfirmation) {
+      navigate('/login', {
+        state: {
+          registeredEmail: payload.email,
+          registeredRole: payload.role,
+          needsEmailConfirmation: true,
+        },
+      });
+      return;
+    }
+
+    navigate(
+      payload.role === 'lawyer' ? '/lawyer/dashboard' : '/citizen/dashboard',
+      { replace: true }
+    );
   };
 
   return (
@@ -664,12 +684,21 @@ export default function Register() {
                   )}
                 </div>
 
+                {submitError && (
+                  <div className="rounded-xl bg-rose-500/12 border border-rose-400/35 p-3.5 text-xs sm:text-sm text-rose-200">
+                    {submitError}
+                  </div>
+                )}
+
                 {/* Submit button */}
                 <button
                   type="submit"
-                  className="btn-shine w-full py-3.5 rounded-xl text-sm sm:text-base font-semibold bg-accent text-navy-950 hover:bg-accent-light shadow-[0_0_24px_rgba(201,162,39,0.3)] hover:shadow-[0_0_32px_rgba(201,162,39,0.5)] transition-all cursor-pointer"
+                  disabled={isSubmitting}
+                  className="btn-shine w-full py-3.5 rounded-xl text-sm sm:text-base font-semibold bg-accent text-navy-950 hover:bg-accent-light disabled:opacity-60 disabled:cursor-not-allowed shadow-[0_0_24px_rgba(201,162,39,0.3)] hover:shadow-[0_0_32px_rgba(201,162,39,0.5)] transition-all cursor-pointer"
                 >
-                  Create {formData.role === 'lawyer' ? 'Lawyer' : 'Citizen'} Account
+                  {isSubmitting
+                    ? 'Creating Account...'
+                    : `Create ${formData.role === 'lawyer' ? 'Lawyer' : 'Citizen'} Account`}
                 </button>
 
                 <p className="text-center text-sm text-slate-400">
