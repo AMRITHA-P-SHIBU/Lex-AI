@@ -13,8 +13,7 @@ import {
 import { useAuth } from '../../context/authContext';
 
 /**
- * Login page with matching dark navy split layout, Lawyer/Citizen/Admin portal
- * selection, and real Supabase authentication accepting email or phone + password.
+ * Login page with matching dark navy split layout and API-backed user login.
  */
 export default function Login() {
   const location = useLocation();
@@ -23,9 +22,7 @@ export default function Login() {
 
   const registeredEmail = location.state?.registeredEmail || '';
   const registeredRole = location.state?.registeredRole || '';
-  const needsEmailConfirmation = Boolean(
-    location.state?.needsEmailConfirmation
-  );
+  const registrationMessage = location.state?.registrationMessage || '';
 
   const [role, setRole] = useState(
     registeredRole === 'lawyer' || registeredRole === 'citizen'
@@ -43,15 +40,11 @@ export default function Login() {
   const validate = () => {
     const nextErrors = {};
     const trimmed = identifier.trim();
-    const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
-    const digitsOnly = trimmed.replace(/\D/g, '');
-    const isValidPhone =
-      /^[+\d\s()-]{7,18}$/.test(trimmed) && digitsOnly.length >= 7;
 
     if (!trimmed) {
-      nextErrors.identifier = 'Email address or phone number is required.';
-    } else if (!isValidEmail && !isValidPhone) {
-      nextErrors.identifier = 'Please enter a valid email address or phone number.';
+      nextErrors.identifier = 'Email address is required.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      nextErrors.identifier = 'Please enter a valid email address.';
     }
 
     if (!password) {
@@ -71,11 +64,7 @@ export default function Login() {
     }
 
     setIsSubmitting(true);
-    const result = await login({
-      identifier: identifier.trim(),
-      password,
-      expectedRole: role === 'admin' ? 'admin' : undefined,
-    });
+    const result = await login(identifier.trim(), password, role);
     setIsSubmitting(false);
 
     if (result?.error) {
@@ -84,7 +73,6 @@ export default function Login() {
     }
 
     const dashboardByRole = {
-      admin: '/admin/dashboard',
       lawyer: '/lawyer/dashboard',
       citizen: '/citizen/dashboard',
     };
@@ -173,23 +161,13 @@ export default function Login() {
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                 <span>
                   Account created for <strong>{registeredEmail}</strong>.{' '}
-                  {needsEmailConfirmation
-                    ? 'Please check your inbox to confirm your email address, then sign in below.'
-                    : 'Sign in below to open your dashboard.'}
+                  {registrationMessage || 'Sign in below to open your dashboard.'}
                 </span>
               </div>
             )}
 
-            {role === 'admin' && (
-              <div className="mb-5 rounded-xl bg-accent/10 border border-accent/35 p-3 text-xs text-amber-100">
-                Administrator portal: sign in with your assigned admin email and
-                password.
-              </div>
-            )}
-
-            {/* Role toggle: Lawyer / Citizen (hidden in Admin portal mode) */}
-            {role !== 'admin' && (
-              <div className="mb-6">
+            {/* Role toggle: Lawyer / Citizen */}
+            <div className="mb-6">
                 <span className="block text-xs font-medium text-slate-400 mb-2">
                   Sign in as
                 </span>
@@ -219,8 +197,7 @@ export default function Login() {
                     Citizen
                   </button>
                 </div>
-              </div>
-            )}
+            </div>
 
             <form onSubmit={handleSubmit} noValidate className="space-y-5">
               <div>
@@ -228,7 +205,7 @@ export default function Login() {
                   htmlFor="login-identifier"
                   className="block text-sm font-medium text-slate-200 mb-1.5"
                 >
-                  Email / Phone Number
+                  Email Address
                 </label>
                 <input
                   id="login-identifier"
@@ -240,7 +217,7 @@ export default function Login() {
                     if (errors.identifier)
                       setErrors((prev) => ({ ...prev, identifier: '' }));
                   }}
-                  placeholder="you@example.com or +91 98765 43210"
+                  placeholder="you@example.com"
                   className="w-full px-4 py-3 rounded-xl bg-navy-900/90 border border-white/15 text-white placeholder-slate-500 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent"
                 />
                 {errors.identifier && (
@@ -299,8 +276,7 @@ export default function Login() {
 
               {forgotNotice && (
                 <div className="rounded-xl bg-accent/10 border border-accent/30 p-3 text-xs text-amber-100">
-                  Contact your administrator or use Supabase password recovery to
-                  reset your account password.
+                  Contact your administrator to reset your account password.
                 </div>
               )}
 
@@ -328,18 +304,13 @@ export default function Login() {
                 </Link>
               </p>
 
-              {/* Subtle Admin portal mode toggle (requires real admin credentials) */}
               <div className="pt-3 border-t border-white/10 text-center">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSubmitError('');
-                    setRole((prev) => (prev === 'admin' ? 'citizen' : 'admin'));
-                  }}
-                  className="text-[11px] text-slate-500 hover:text-accent transition-colors cursor-pointer"
+                <Link
+                  to="/admin/login"
+                  className="text-[11px] text-slate-500 hover:text-accent transition-colors"
                 >
-                  {role === 'admin' ? 'Back to Lawyer / Citizen login' : 'Admin login'}
-                </button>
+                  Admin login
+                </Link>
               </div>
             </form>
           </div>

@@ -1,4 +1,4 @@
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/authContext';
 
 const DASHBOARD_HOME = {
@@ -12,8 +12,9 @@ const DASHBOARD_HOME = {
  * - Unauthenticated visitors redirect to /login
  * - Authenticated users with a different role redirect to their own dashboard
  */
-export default function ProtectedRoute({ allowedRoles, children }) {
-  const { isAuthenticated, role, loading } = useAuth();
+export default function ProtectedRoute({ allowedRoles, children, requireApproved = false }) {
+  const { isAuthenticated, role, user, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
@@ -27,12 +28,20 @@ export default function ProtectedRoute({ allowedRoles, children }) {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={allowedRoles?.includes('admin') ? '/admin/login' : '/login'} replace />;
   }
 
   if (allowedRoles && !allowedRoles.includes(role)) {
     const fallback = DASHBOARD_HOME[role] || '/';
     return <Navigate to={fallback} replace />;
+  }
+
+  if (
+    requireApproved &&
+    user?.status !== 'approved' &&
+    location.pathname !== '/lawyer/dashboard'
+  ) {
+    return <Navigate to="/lawyer/dashboard" replace />;
   }
 
   return children || <Outlet />;

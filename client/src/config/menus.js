@@ -1,5 +1,4 @@
 import {
-  Activity,
   BookOpen,
   Briefcase,
   ClipboardCheck,
@@ -15,7 +14,6 @@ import {
   ScanText,
   ShieldCheck,
   UserCircle,
-  Users,
 } from 'lucide-react';
 
 export const LAWYER_MENU = [
@@ -41,9 +39,6 @@ export const CITIZEN_MENU = [
 ];
 
 export const ADMIN_MENU = [
-  { label: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
-  { label: 'Users', path: '/admin/users', icon: Users },
-  { label: 'Lawyer Verification', path: '/admin/verification', icon: ShieldCheck },
-  { label: 'Activity Logs', path: '/admin/logs', icon: Activity },
+  { label: 'Lawyer Verification', path: '/admin/dashboard', icon: ShieldCheck },
 ];
 

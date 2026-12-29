@@ -38,7 +38,7 @@ const INITIAL_FORM = {
  */
 export default function Register() {
   const navigate = useNavigate();
-  const { registerAccount } = useAuth();
+  const { register } = useAuth();
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
@@ -164,7 +164,7 @@ export default function Register() {
     };
 
     setIsSubmitting(true);
-    const result = await registerAccount(payload);
+    const result = await register(payload);
     setIsSubmitting(false);
 
     if (result?.error) {
@@ -172,21 +172,17 @@ export default function Register() {
       return;
     }
 
-    if (result?.needsEmailConfirmation) {
-      navigate('/login', {
-        state: {
-          registeredEmail: payload.email,
-          registeredRole: payload.role,
-          needsEmailConfirmation: true,
-        },
-      });
-      return;
-    }
-
-    navigate(
-      payload.role === 'lawyer' ? '/lawyer/dashboard' : '/citizen/dashboard',
-      { replace: true }
-    );
+    navigate('/login', {
+      replace: true,
+      state: {
+        registeredEmail: payload.email,
+        registeredRole: payload.role,
+        registrationMessage:
+          payload.role === 'lawyer'
+            ? 'Your account is pending verification by the administrator.'
+            : 'Your account was created. Sign in below.',
+      },
+    });
   };
 
   return (
