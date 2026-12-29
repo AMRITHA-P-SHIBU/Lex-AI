@@ -104,6 +104,7 @@ export async function login(req, res) {
   if (
     !user ||
     user.role !== body.role ||
+    !user.passwordHash ||
     !(await bcrypt.compare(String(body.password), user.passwordHash))
   ) {
     throw new HttpError(401, 'Invalid email or password.');
@@ -134,6 +135,70 @@ export async function adminLogin(req, res) {
   adminFailures.delete(ip);
   const user = getAdminUser();
   res.json({ token: createToken(user), user });
+}
+
+export async function syncUser(req, res) {
+  const body = req.body || {};
+  requiredFields(body, ['id', 'role', 'name', 'email', 'phone', 'language']);
+  validateEmail(body.email);
+
+  if (!['lawyer', 'citizen'].includes(body.role)) {
+    throw new HttpError(400, 'Role must be lawyer or citizen.');
+  }
+
+  const normalizedEmail = String(body.email).trim().toLowerCase();
+  const existing =
+    (await userRepository.findById(body.id)) ||
+    (await userRepository.findByEmail(normalizedEmail));
+
+  const lawyerProfile =
+    body.role === 'lawyer'
+      ? {
+          barCouncilNumber: String(body.barCouncilNumber || '').trim(),
+          stateBarCouncil: String(body.stateBarCouncil || '').trim(),
+          practiceAreas: String(body.practiceAreas || '').trim(),
+          yearsOfExperience: Number(body.yearsOfExperience) || 0,
+          verificationNote: existing?.lawyerProfile?.verificationNote || '',
+          reviewedAt: existing?.lawyerProfile?.reviewedAt || null,
+          reviewedBy: existing?.lawyerProfile?.reviewedBy || null,
+        }
+      : undefined;
+
+  if (existing) {
+    const updated = await userRepository.update(existing.id, {
+      name: String(body.name).trim(),
+      phone: String(body.phone).trim(),
+      language: String(body.language).trim(),
+      ...(lawyerProfile ? { lawyerProfile } : {}),
+    });
+    return res.json({ user: publicUser(updated) });
+  }
+
+  const created = await userRepository.create({
+    id: String(body.id),
+    name: String(body.name).trim(),
+    email: normalizedEmail,
+    phone: String(body.phone).trim(),
+    role: body.role,
+    language: String(body.language).trim(),
+    status: body.role === 'lawyer' ? 'pending' : 'active',
+    createdAt: new Date().toISOString(),
+    ...(lawyerProfile ? { lawyerProfile } : {}),
+  });
+
+  return res.status(201).json({ user: publicUser(created) });
+}
+
+export async function getUserStatus(req, res) {
+  const user = await userRepository.findById(req.params.id);
+  if (!user) {
+    return res.json({ status: null, verificationNote: '', reviewedAt: null });
+  }
+  return res.json({
+    status: user.status || null,
+    verificationNote: user.lawyerProfile?.verificationNote || '',
+    reviewedAt: user.lawyerProfile?.reviewedAt || null,
+  });
 }
 
 export async function me(req, res) {

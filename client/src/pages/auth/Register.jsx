@@ -172,17 +172,22 @@ export default function Register() {
       return;
     }
 
-    navigate('/login', {
-      replace: true,
-      state: {
-        registeredEmail: payload.email,
-        registeredRole: payload.role,
-        registrationMessage:
-          payload.role === 'lawyer'
-            ? 'Your account is pending verification by the administrator.'
-            : 'Your account was created. Sign in below.',
-      },
-    });
+    if (result?.needsEmailConfirmation) {
+      navigate('/login', {
+        replace: true,
+        state: {
+          registeredEmail: payload.email,
+          registeredRole: payload.role,
+          needsEmailConfirmation: true,
+        },
+      });
+      return;
+    }
+
+    navigate(
+      payload.role === 'lawyer' ? '/lawyer/dashboard' : '/citizen/dashboard',
+      { replace: true }
+    );
   };
 
   return (

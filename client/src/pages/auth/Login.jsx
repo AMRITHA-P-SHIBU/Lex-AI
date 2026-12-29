@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -6,23 +6,33 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  MailCheck,
   Scale,
   ShieldCheck,
   User,
 } from 'lucide-react';
 import { useAuth } from '../../context/authContext';
 
+const DASHBOARD_BY_ROLE = {
+  admin: '/admin/dashboard',
+  lawyer: '/lawyer/dashboard',
+  citizen: '/citizen/dashboard',
+};
+
 /**
- * Login page with matching dark navy split layout and API-backed user login.
+ * Login page with matching dark navy split layout, email confirmation banner,
+ * resend confirmation action, and Supabase-backed authentication.
  */
 export default function Login() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, resendConfirmationEmail, isAuthenticated, user } = useAuth();
 
   const registeredEmail = location.state?.registeredEmail || '';
   const registeredRole = location.state?.registeredRole || '';
-  const registrationMessage = location.state?.registrationMessage || '';
+  const needsEmailConfirmation = Boolean(
+    location.state?.needsEmailConfirmation
+  );
 
   const [role, setRole] = useState(
     registeredRole === 'lawyer' || registeredRole === 'citizen'
@@ -34,17 +44,31 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
+  const [emailNotConfirmed, setEmailNotConfirmed] = useState(false);
+  const [resendStatus, setResendStatus] = useState('');
+  const [resending, setResending] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [forgotNotice, setForgotNotice] = useState(false);
+
+  // Redirect automatically if user arrives from email confirmation link with active session
+  useEffect(() => {
+    if (isAuthenticated && user?.role && DASHBOARD_BY_ROLE[user.role]) {
+      navigate(DASHBOARD_BY_ROLE[user.role], { replace: true });
+    }
+  }, [isAuthenticated, user?.role, navigate]);
 
   const validate = () => {
     const nextErrors = {};
     const trimmed = identifier.trim();
+    const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+    const digitsOnly = trimmed.replace(/\D/g, '');
+    const isValidPhone =
+      /^[+\d\s()-]{7,18}$/.test(trimmed) && digitsOnly.length >= 7;
 
     if (!trimmed) {
-      nextErrors.identifier = 'Email address is required.';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-      nextErrors.identifier = 'Please enter a valid email address.';
+      nextErrors.identifier = 'Email address or phone number is required.';
+    } else if (!isValidEmail && !isValidPhone) {
+      nextErrors.identifier = 'Please enter a valid email address or phone number.';
     }
 
     if (!password) {
@@ -57,6 +81,9 @@ export default function Login() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitError('');
+    setEmailNotConfirmed(false);
+    setResendStatus('');
+
     const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
@@ -64,20 +91,38 @@ export default function Login() {
     }
 
     setIsSubmitting(true);
-    const result = await login(identifier.trim(), password, role);
+    const result = await login({
+      identifier: identifier.trim(),
+      password,
+    });
     setIsSubmitting(false);
 
     if (result?.error) {
       setSubmitError(result.error);
+      setEmailNotConfirmed(Boolean(result.emailNotConfirmed));
       return;
     }
 
-    const dashboardByRole = {
-      lawyer: '/lawyer/dashboard',
-      citizen: '/citizen/dashboard',
-    };
+    navigate(DASHBOARD_BY_ROLE[result.role] || '/', { replace: true });
+  };
 
-    navigate(dashboardByRole[result.role] || '/', { replace: true });
+  const handleResendConfirmation = async () => {
+    const targetEmail = (identifier || registeredEmail).trim();
+    setResendStatus('');
+    if (!targetEmail || !targetEmail.includes('@')) {
+      setResendStatus('Enter your email address above to resend the link.');
+      return;
+    }
+
+    setResending(true);
+    const result = await resendConfirmationEmail(targetEmail);
+    setResending(false);
+
+    if (result?.error) {
+      setResendStatus(result.error);
+    } else {
+      setResendStatus(`Confirmation email re-sent to ${targetEmail}.`);
+    }
   };
 
   return (
@@ -157,46 +202,64 @@ export default function Login() {
             </div>
 
             {registeredEmail && (
-              <div className="mb-5 rounded-xl bg-emerald-500/12 border border-emerald-400/35 p-3.5 flex items-start gap-2.5 text-xs text-emerald-200">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                <span>
-                  Account created for <strong>{registeredEmail}</strong>.{' '}
-                  {registrationMessage || 'Sign in below to open your dashboard.'}
-                </span>
+              <div className="mb-5 rounded-xl bg-emerald-500/12 border border-emerald-400/35 p-3.5 text-xs text-emerald-200 space-y-2">
+                <div className="flex items-start gap-2.5">
+                  {needsEmailConfirmation ? (
+                    <MailCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  ) : (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  )}
+                  <span>
+                    Account created for <strong>{registeredEmail}</strong>.{' '}
+                    {needsEmailConfirmation
+                      ? 'Please check your inbox to confirm your email address, then sign in below.'
+                      : 'Sign in below to open your dashboard.'}
+                  </span>
+                </div>
+                {needsEmailConfirmation && (
+                  <button
+                    type="button"
+                    disabled={resending}
+                    onClick={handleResendConfirmation}
+                    className="ml-6 text-accent hover:text-accent-light font-semibold underline cursor-pointer disabled:opacity-60"
+                  >
+                    {resending ? 'Sending...' : 'Resend confirmation email'}
+                  </button>
+                )}
               </div>
             )}
 
             {/* Role toggle: Lawyer / Citizen */}
             <div className="mb-6">
-                <span className="block text-xs font-medium text-slate-400 mb-2">
-                  Sign in as
-                </span>
-                <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-navy-900/90 border border-white/10">
-                  <button
-                    type="button"
-                    onClick={() => setRole('lawyer')}
-                    className={`flex items-center justify-center gap-2 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                      role === 'lawyer'
-                        ? 'bg-accent text-navy-950 shadow'
-                        : 'text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    <Briefcase className="w-4 h-4" />
-                    Lawyer
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRole('citizen')}
-                    className={`flex items-center justify-center gap-2 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                      role === 'citizen'
-                        ? 'bg-accent text-navy-950 shadow'
-                        : 'text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    <User className="w-4 h-4" />
-                    Citizen
-                  </button>
-                </div>
+              <span className="block text-xs font-medium text-slate-400 mb-2">
+                Sign in as
+              </span>
+              <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-navy-900/90 border border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setRole('lawyer')}
+                  className={`flex items-center justify-center gap-2 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                    role === 'lawyer'
+                      ? 'bg-accent text-navy-950 shadow'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <Briefcase className="w-4 h-4" />
+                  Lawyer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRole('citizen')}
+                  className={`flex items-center justify-center gap-2 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                    role === 'citizen'
+                      ? 'bg-accent text-navy-950 shadow'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <User className="w-4 h-4" />
+                  Citizen
+                </button>
+              </div>
             </div>
 
             <form onSubmit={handleSubmit} noValidate className="space-y-5">
@@ -205,7 +268,7 @@ export default function Login() {
                   htmlFor="login-identifier"
                   className="block text-sm font-medium text-slate-200 mb-1.5"
                 >
-                  Email Address
+                  Email Address or Phone
                 </label>
                 <input
                   id="login-identifier"
@@ -217,7 +280,7 @@ export default function Login() {
                     if (errors.identifier)
                       setErrors((prev) => ({ ...prev, identifier: '' }));
                   }}
-                  placeholder="you@example.com"
+                  placeholder="you@example.com or +91 98765 43210"
                   className="w-full px-4 py-3 rounded-xl bg-navy-900/90 border border-white/15 text-white placeholder-slate-500 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent"
                 />
                 {errors.identifier && (
@@ -281,8 +344,24 @@ export default function Login() {
               )}
 
               {submitError && (
-                <div className="rounded-xl bg-rose-500/12 border border-rose-400/35 p-3.5 text-xs sm:text-sm text-rose-200">
-                  {submitError}
+                <div className="rounded-xl bg-rose-500/12 border border-rose-400/35 p-3.5 text-xs sm:text-sm text-rose-200 space-y-2">
+                  <p>{submitError}</p>
+                  {emailNotConfirmed && (
+                    <button
+                      type="button"
+                      disabled={resending}
+                      onClick={handleResendConfirmation}
+                      className="text-accent hover:text-accent-light font-semibold underline cursor-pointer disabled:opacity-60"
+                    >
+                      {resending ? 'Sending...' : 'Resend confirmation email'}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {resendStatus && (
+                <div className="rounded-xl bg-accent/10 border border-accent/30 p-3 text-xs text-amber-100">
+                  {resendStatus}
                 </div>
               )}
 
